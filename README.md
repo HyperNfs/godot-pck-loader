@@ -68,7 +68,7 @@ The engine never knows your project exists: the pack is mounted through the norm
 ## Quick start
 
 **1 · Install the loader** — grab `Godot-GPU-Diagnostic-00.16.pkg` from
-[Releases](../../releases) and install it with GoldHEN's package installer
+[Releases](https://github.com/HyperNfs/godot-pck-loader/releases) and install it with GoldHEN's package installer
 (`/data/pkg` over FTP, then *Settings → Debug → Install*).
 
 **2 · Export from Godot 4.3.** Renderer **Mobile** or **Forward+** (never GL Compatibility),

@@ -365,7 +365,7 @@ clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=undefined \
 
 ## Previous paused checkpoint (historical)
 
-**Read [../../PROGRESS_SUMMARY.md](../../PROGRESS_SUMMARY.md) first.** Written
+**Read [../../history/PROGRESS_SUMMARY.md](../../docs/history/PROGRESS_SUMMARY.md) first.** Written
 2026-10-24 at the user's request; it supersedes conflicting historical notes.
 
 - User explicitly confirmed 00.11 closes without crashing. Preserve that package,

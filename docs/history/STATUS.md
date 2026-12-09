@@ -4,7 +4,7 @@
 Squash work; the user now confirms 00.11 closes without crashing. Development
 is paused. Native prototype hardware import and descriptor bridge compile/tests
 pass, but no Godot VR package/interface is ready. YOMI remains unsupported.
-Read [../../PROGRESS_SUMMARY.md](../../PROGRESS_SUMMARY.md) for the complete
+Read [../../history/PROGRESS_SUMMARY.md](../../docs/history/PROGRESS_SUMMARY.md) for the complete
 current milestone/resume record. Older sections below retain historical state;
 “00.11 close test pending” no longer describes the latest user confirmation.
 This is not yet a completed Open Saber VR port.**
