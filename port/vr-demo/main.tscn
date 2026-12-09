@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://demo.gd" id="1"]
+
+[sub_resource type="BoxMesh" id="MoveMarker"]
+size = Vector3(0.035, 0.035, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="LeftMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.15, 0.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="RightMaterial"]
+shading_mode = 0
+albedo_color = Color(0.15, 0.4, 1, 1)
+
+[node name="PSVRStereoDemo" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Origin" type="XROrigin3D" parent="."]
+
+[node name="Camera" type="XRCamera3D" parent="Origin"]
+current = true
+near = 0.05
+far = 20.0
+
+[node name="LeftHand" type="XRController3D" parent="Origin"]
+visible = false
+tracker = &"left_hand"
+pose = &"default"
+show_when_tracked = true
+
+[node name="Marker" type="MeshInstance3D" parent="Origin/LeftHand"]
+position = Vector3(0, 0, 0.08)
+mesh = SubResource("MoveMarker")
+material_override = SubResource("LeftMaterial")
+
+[node name="RightHand" type="XRController3D" parent="Origin"]
+visible = false
+tracker = &"right_hand"
+pose = &"default"
+show_when_tracked = true
+
+[node name="Marker" type="MeshInstance3D" parent="Origin/RightHand"]
+position = Vector3(0, 0, 0.08)
+mesh = SubResource("MoveMarker")
+material_override = SubResource("RightMaterial")
+
+[node name="Markers" type="Node3D" parent="."]
+visible = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 48.0
+offset_top = 48.0
+offset_right = 1232.0
+offset_bottom = 672.0
+theme_override_font_sizes/font_size = 28
+text = "PSVR STEREO DEMO — starting"
+autowrap_mode = 2

@@ -1,0 +1,16 @@
+diff --git a/pkg/oelf/OELFGenProgramHeaders.go b/pkg/oelf/OELFGenProgramHeaders.go
+index 7a2f595..a57b06f 100644
+--- a/pkg/oelf/OELFGenProgramHeaders.go
++++ b/pkg/oelf/OELFGenProgramHeaders.go
+@@ -44,8 +44,9 @@ func (orbisElf *OrbisElf) GenerateProgramHeaders() error {
+ 	allDataFilesz := (lastDataSection.Offset - firstDataSection.Offset) + lastDataSection.Size
+ 	allDataMemsz := (lastDataSection.Addr - firstDataSection.Addr) + lastDataSection.Size
+ 
+-	if bssSection != nil {
+-		allDataMemsz += align(bssSection.Size, 16);
++	// BSS can start after alignment padding; adding its size omits that gap.
++	if bssSection != nil && bssSection.Addr+bssSection.Size > firstDataSection.Addr+allDataMemsz {
++		allDataMemsz = bssSection.Addr + bssSection.Size - firstDataSection.Addr
+ 	}
+ 	if orbisElf.IsLibrary {
+ 		procParamSection = orbisElf.ElfToConvert.Section(".data.sce_module_param")

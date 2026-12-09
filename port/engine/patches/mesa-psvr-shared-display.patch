@@ -1,0 +1,93 @@
+diff --git a/src/vulkan/wsi/wsi_orbis.c b/src/vulkan/wsi/wsi_orbis.c
+index 82c3304..0691942 100644
+--- a/src/vulkan/wsi/wsi_orbis.c
++++ b/src/vulkan/wsi/wsi_orbis.c
+@@ -232,7 +232,11 @@ struct wsi_orbis_scanout {
+     * directly - then there is nothing to copy and nothing here to release, because RADV owns those
+     * pages. See the note on wsi_orbis_scanout_create. */
+    bool     owns_buffers;
++   struct wsi_orbis_scanout *next;
++   void *vr_context;
++   bool (*vr_stop)(void *);
+ };
++static struct wsi_orbis_scanout *godot_psvr_outputs;
+ 
+ static void
+ wsi_orbis_release(struct wsi_orbis_scanout *so)
+@@ -268,6 +272,12 @@ struct wsi_orbis_scanout *
+ wsi_orbis_scanout_create(uint32_t width, uint32_t height, uint32_t count, void *const *addrs,
+                          uint32_t pitch_px)
+ {
++   for (struct wsi_orbis_scanout *live = godot_psvr_outputs; live; live = live->next) {
++      if (live->vr_stop) {
++         mesa_loge("wsi/orbis: release PSVR display ownership before recreating the swapchain");
++         return NULL;
++      }
++   }
+    if (count == 0 || count > WSI_ORBIS_MAX_BUFFERS) {
+       mesa_loge("wsi/orbis: %u swapchain images is outside 1..%d", count, WSI_ORBIS_MAX_BUFFERS);
+       return NULL;
+@@ -355,6 +365,8 @@ wsi_orbis_scanout_create(uint32_t width, uint32_t height, uint32_t count, void *
+              pitch_px != 0 ? pitch_px : width, count, so->owns_buffers ? "GARLIC" : "swapchain",
+              so->owns_buffers ? " - one full-screen copy per frame" : " - ZERO COPY, the flip shows what "
+                                                                      "the GPU rendered into");
++   so->next = godot_psvr_outputs;
++   godot_psvr_outputs = so;
+    return so;
+ 
+ fail:
+@@ -385,7 +397,7 @@ wsi_orbis_scanout_reserve(struct wsi_orbis_scanout *so, uint32_t reserve)
+ uint32_t
+ wsi_orbis_flips_pending(struct wsi_orbis_scanout *so)
+ {
+-   if (so == NULL || so->video < 0)
++   if (so == NULL || so->video < 0 || so->vr_stop)
+       return 0;
+ 
+    OrbisVideoOutFlipStatus st;
+@@ -467,6 +479,8 @@ wsi_orbis_wait_for_flip_slot(struct wsi_orbis_scanout *so)
+    }
+ }
+ 
++#include "psvr_display.inc"
++
+ /* ⚠ FRAME AGAINST FRAME, BECAUSE THE ARTEFACT IS TRANSIENT AND THE SCENE IS NOT.
+  *
+  * Two metrics before this one measured the wrong thing, and both errors were mine. The first counted how BLACK each
+@@ -676,6 +690,10 @@ wsi_orbis_scanout_present(struct wsi_orbis_scanout *so, uint32_t index, const vo
+       }
+    }
+ 
++   // The compositor owns separate output buffers; keep GPU/checkpoint pacing, but never TV-copy or flip.
++   if (so->vr_stop)
++      ORBIS_BOOK_RETURN(ORBIS_ID_WSI_PRESENT, orbis_pr_t0, true);
++
+    /* ⚠ BREADCRUMBS FOR THE FIRST FEW FRAMES, because the run this exists for died with no line at all: the log
+     * ended after the frame's submission returned, and "we never got here" and "we died inside the copy" looked
+     * identical. Bounded to four frames - at 60 Hz an unbounded line per frame IS the log. */
+@@ -921,6 +939,25 @@ wsi_orbis_scanout_destroy(struct wsi_orbis_scanout *so)
+    if (so == NULL)
+       return;
+ 
++   // Do not free swapchain/device memory while reprojection may still read it.
++   // Failed cleanup parks teardown for shell termination, maintaining the suspend checkpoint.
++   if (so->vr_stop) {
++      bool reported = false;
++      while (!godot_psvr_release_display(so->vr_context)) {
++         if (!reported) {
++            mesa_loge("wsi/orbis: PSVR cleanup failed; retaining display and retrying until shell close");
++            reported = true;
++         }
++         sceGnmSubmitDone();
++         sceKernelUsleep(16000);
++      }
++   }
++   struct wsi_orbis_scanout **link = &godot_psvr_outputs;
++   while (*link && *link != so)
++      link = &(*link)->next;
++   if (*link)
++      *link = so->next;
++
+    /* ⚠ WAIT FOR THE QUEUE TO EMPTY WHEN THE BUFFERS ARE NOT OURS. With the swapchain's own images
+     * registered, every buffer the display still holds is memory the caller is about to free. A flip
+     * that has been taken but not yet shown is exactly that case, and this file already says so

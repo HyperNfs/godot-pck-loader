@@ -1,0 +1,62 @@
+diff --git a/src/amd/common/ac_orbis_drm.c b/src/amd/common/ac_orbis_drm.c
+index e4055c6..fb12c89 100644
+--- a/src/amd/common/ac_orbis_drm.c
++++ b/src/amd/common/ac_orbis_drm.c
+@@ -1212,21 +1212,13 @@ static simple_mtx_t orbis_retire_lock = SIMPLE_MTX_INITIALIZER;
+  * end-of-pipe fence, for instance - would never execute. */
+ /* Shared by both arms: the host build uses the same capacity so a submission that would not fit the console's
+  * staging slot does not fit the laptop's dry run either - the refusal is reproducible off-console. */
+-/* ⚠ 2 MiB, AND 64 KiB WAS A PROBE'S NUMBER MEASURED AGAINST A PROBE'S WORKLOAD.
+- *
+- * The staging slot holds one submission's whole flattened stream. 64 KiB was chosen when the only client was
+- * ps4/radv - a triangle and a dispatch - and it fit everything for weeks. Then the flattener started following
+- * RADV's chains correctly and a Gothic frame said what it actually needs:
+- *
+- *     orbis-drm: submission does not fit the 16384 dword staging buffer (chunk 1 of 3)
+- *
+- * ~2040 indirect draws with their state is hundreds of kilobytes, and for as long as this buffer was too small the
+- * refusal was the whole picture: the world never reached the GPU.
+- *
+- * 2 MiB x ORBIS_FENCE_CB_SLOTS comes out of the arena's private slice - 32 MiB of a 1 GiB arena - which is a cost
+- * worth naming and not worth arguing about. The refusal stays, and it now prints how much was needed, so the next
+- * time this bounds a real workload the number comes from the console rather than from an estimate. */
+-#define ORBIS_FENCE_CB_BYTES (2 * 1024 * 1024)
++/* Open Saber 01.03 exceeds the former 2 MiB flattened-stream slot during pool warm-up.
++ * gfx7 IB_SIZE is 20 bits in dword units: stay below 4 MiB and keep each slot 256-byte aligned.
++ * All ring reservations and captured-stream arrays derive from this constant (about
++ * 64 MiB private arena space now, formerly 32 MiB); bounds checks and fences remain.
++ * shortcut: one flat IB per submission; split/chunk it if the hardware limit is exceeded. */
++#define ORBIS_FENCE_CB_BYTES ((4 * 1024 * 1024) - 256)
++static_assert(ORBIS_FENCE_CB_BYTES / 4 < (1u << 20), "gfx7 IB_SIZE must not wrap");
+ 
+ /* ⚠ FLATTENING, AND IT REPLACES A ONE-LEVEL PATCH THAT COULD ONLY EVER BE A DOWN PAYMENT.
+  *
+@@ -3672,14 +3664,10 @@ done:
+  * postamble OF ONE SUBMISSION, which amdgpu's kernel runs in order. The cost is a memcpy per submit, which is
+  * a known follow-up rather than a hidden one - and the correctness question comes first. */
+ 
+-/* ⚠ THE PRIVATE SLICE IS 32 MiB, NOT THE HANDFUL OF PAGES THESE COMMENTS USED TO CLAIM. Two of them described
+- * an earlier design - "64 KiB per slot", and "16 slots of 64 bytes is 1 KiB, comfortably inside" the second
+- * page - while ORBIS_FENCE_CB_BYTES has been 2 MiB. Sixteen of those is 32 MiB, and this is the one arithmetic
+- * in the file that decides where RADV's window starts: believe the stale figure and the window overlaps the
+- * arm's own command buffers, whose symptom is a fence that never signals. */
+-
+-/* One page for the labels, then the ring of staging command buffers - 16 x 2 MiB. */
+-#define ORBIS_ARENA_PRIVATE (16384ull + ORBIS_FENCE_CB_SLOTS * ORBIS_FENCE_CB_BYTES)
++/* One 16 KiB label page plus all staging slots, rounded to a PS4 page so RADV's
++ * following VA window stays page-aligned. Never overlap it with live command buffers. */
++#define ORBIS_ARENA_PRIVATE ((16384ull + ORBIS_FENCE_CB_SLOTS * ORBIS_FENCE_CB_BYTES + 16383ull) & ~16383ull)
++static_assert(ORBIS_ARENA_PRIVATE % 16384 == 0, "RADV arena must remain PS4-page aligned");
+ 
+ /* ASK THE KERNEL WHAT IS AT AN ADDRESS, instead of touching it to find out. A touch that faults is fatal and
+  * takes the answer with it; sceKernelVirtualQuery returns one.
+@@ -9360,7 +9348,8 @@ ac_drm_cs_submit_raw2(ac_drm_device *dev, uint32_t ctx_id, uint32_t bo_list_hand
+       static bool     reported;
+       const uint32_t  label = *orbis_fence_label;
+ 
+-      if (label == last_label)
++      /* Failed builders return their ticket: an idle GPU is not a hung submission. */
++      if (label == last_label && (int32_t)((uint32_t)queued - label) > 0)
+          ++stall;
+       else
+          stall = 0;

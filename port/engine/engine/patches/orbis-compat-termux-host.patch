@@ -1,0 +1,22 @@
+diff --git a/include/stdlib.h b/include/stdlib.h
+index 28e9c03..66f1da7 100644
+--- a/include/stdlib.h
++++ b/include/stdlib.h
+@@ -16,6 +16,10 @@
+ 
+ #include <stddef.h>
+ 
++#if defined(__ANDROID__)
++// Bionic declares a const-pointer variant; use its declaration for host checks.
++#include <malloc.h>
++#else
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -25,5 +29,6 @@ size_t malloc_usable_size(void *);
+ #ifdef __cplusplus
+ }
+ #endif
++#endif
+ 
+ #endif /* _ORBIS_COMPAT_STDLIB_H */

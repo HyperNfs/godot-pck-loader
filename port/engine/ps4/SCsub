@@ -1,0 +1,29 @@
+#!/usr/bin/env python
+Import("env")
+
+import subprocess
+import sys
+from pathlib import Path
+
+program_env = env.Clone()
+if env["ps4_app"] == "opensaber":
+    program_env.Append(CPPDEFINES=["PS4_STANDALONE_GAME"])
+# FSELF conversion requires .symtab; direct LLD also needs numeric -O levels.
+program_env["LINKFLAGS"] = ["-O2" if flag in ("-Os", "-Oz") else flag for flag in env["LINKFLAGS"] if flag != "-s"]
+sources = ["godot_ps4.cpp", "os_ps4.cpp", "audio_driver_ps4.cpp", "ip_ps4.cpp", "tls_ps4.cpp", "process_ps4.cpp", "joypad_ps4.cpp", "pack_ps4.cpp", env["ps4_crt"]] + env["ps4_extra_objects"]
+if env["vulkan"]:
+    sources += ["display_server_ps4.cpp", "psvr/xr_interface_psvr.cpp"]
+    sources += ["psvr/" + name + ".cpp" for name in ("camera", "compositor", "hmd", "hmd_setup", "log", "move", "reproj", "tracker")]
+    sources += ["bodylink/camera_probe.cpp"]
+    program_env.Append(CPPPATH=[str(Path(env["ps4_descriptor_builder"]).parent / "mesa")])
+
+    def build_descriptor(target, source, env):
+        subprocess.run([sys.executable, str(source[0]), "--mesa-build", env["ps4_mesa_build"], "--output", str(target[0])], check=True)
+        return 0
+
+    descriptor = program_env.Command("#bin/psvr_image_descriptor.o",
+        [env["ps4_descriptor_builder"], str(Path(env["ps4_descriptor_builder"]).parent / "mesa/psvr_image_descriptor.c"),
+         "psvr_image_descriptor.h", env["ps4_mesa_driver"]], build_descriptor)
+    sources += descriptor
+program = program_env.add_program("#bin/godot", sources)
+program_env.Depends(program, env["ps4_link_inputs"] + [env.File("link.x")])

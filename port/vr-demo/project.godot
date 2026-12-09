@@ -1,0 +1,23 @@
+config_version=5
+
+[application]
+config/name="Godot PSVR Stereo Demo"
+config/features=PackedStringArray("4.3", "Mobile")
+run/main_scene="res://main.tscn"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[debug]
+file_logging/enable_file_logging=true
+file_logging/log_path="user://logs/psvr-demo.log"
+file_logging/max_log_files=3
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+
+[xr]
+shaders/enabled=true

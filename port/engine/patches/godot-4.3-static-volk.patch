@@ -1,0 +1,17 @@
+diff --git a/thirdparty/volk/volk.c b/thirdparty/volk/volk.c
+index b0bc01b..73a75fc 100644
+--- a/thirdparty/volk/volk.c
++++ b/thirdparty/volk/volk.c
+@@ -70,7 +70,11 @@ static PFN_vkVoidFunction nullProcAddrStub(void* context, const char* name)
+ 
+ VkResult volkInitialize(void)
+ {
+-#if defined(_WIN32)
++#if defined(PS4_ENABLED)
++	extern PFN_vkVoidFunction VKAPI_CALL vk_icdGetInstanceProcAddr(VkInstance instance, const char* name);
++	void* module = NULL;
++	vkGetInstanceProcAddr = vk_icdGetInstanceProcAddr;
++#elif defined(_WIN32)
+ 	HMODULE module = LoadLibraryA("vulkan-1.dll");
+ 	if (!module)
+ 		return VK_ERROR_INITIALIZATION_FAILED;

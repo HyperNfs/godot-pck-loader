@@ -1,0 +1,17 @@
+# build products
+*.o
+*.oelf
+*.elf
+*.self
+*.pkg
+*.pck
+*.zip
+build/ build-*/
+builds/
+bin/
+# Godot
+.godot/
+*.import.tmp
+# python
+__pycache__/
+*.pyc
