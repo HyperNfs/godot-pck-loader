@@ -164,7 +164,7 @@ docs/                     the nine documents above
 
 ## License
 
-Code in this repository is **MIT** unless a file says otherwise; see [LICENSE](LICENSE).
+Code in this repository is **MIT** unless a file says otherwise; see [LICENSE](LICENSE); third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 The toolchain and the Sony system modules staged during packaging are **not** MIT — read
 [docs/08](docs/08-limitations.md) before redistributing a package.
 

@@ -19,16 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party components are NOT covered by the MIT licence above:
-
-  * Godot Engine 4.3-stable                     MIT      (engine and platform API)
-  * OpenOrbis PS4 Toolchain                     GPL-3.0  (builds the SELF; see
-                                                port/engine/licenses/OpenOrbis-GPL-3.0.txt)
-  * ALVR-PS4 PS Move tracking (commit 3889e303) MIT      (see
-                                                port/engine/ps4/psvr/LICENSE.txt)
-  * Mesa / RADV                                 MIT      (PS4 Vulkan ICD)
-  * Sony system modules staged by the packager  proprietary, not distributed by this
-    (libSceFios2.prx, libc.prx)                 repository; supply them from your own SDK
