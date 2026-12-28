@@ -36,7 +36,7 @@ your own project from a plain `.pck` — on a stock engine, without rebuilding i
 | Stereoscopic render, 1152×1296 ×2, reprojection | **works** | 00.16 |
 | Two PS Moves as `left_hand` / `right_hand` | **works** | 00.16, slot order not handedness |
 | Move buttons / trigger as XR inputs | **works** | `XRTracker` input names in [docs/03](docs/03-ps-move-tracking.md) |
-| Up to four DualShock 4, one per logged-in user, with vibration | **works** | joypads 0 to 3; tested on a console in a Godot 4.8 build of the same code |
+| Up to four DualShock 4, one per logged-in user, with vibration and light bar color | **works** | joypads 0 to 3; `Engine.get_singleton("PS4Pads").set_joy_light(device, color)`; tested on a console in a Godot 4.8 build of the same code |
 | Godot **4.7** projects | **no** | pack format moved v2 → v4; needs an engine port |
 | GL Compatibility renderer | **no** | PS4 has no OpenGL here; Vulkan only |
 | Encrypted PCKs, PCK v1 (Godot 3) | **no** | rejected by the loader guard, by design |
